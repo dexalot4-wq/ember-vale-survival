@@ -52,7 +52,7 @@ export function createInput(canvas) {
       let aimAngle = NaN;
       const worldMouse = camera.toWorld(mouseX, mouseY);
       if (worldMouse) aimAngle = Math.atan2(worldMouse.y - player.y, worldMouse.x - player.x);
-      const swing = mousePressed || pressed.has(' ') || pressed.has('Spacebar');
+      const swing = mousePressed || mouseDown || pressed.has(' ') || keys.has(' ');
       const gather = keys.has('e');
       const eat = pressed.has('q');
       let craft = null;
@@ -63,13 +63,35 @@ export function createInput(canvas) {
       mousePressed = false;
       return { mx, my, aimAngle, swing, gather, eat, craft, mouseDown };
     },
-    /** One-shot actions the shell (title, pause, game over) needs. */
-    takeActions() {
+    /**
+     * One-shot actions the shell (title, pause, game over) needs. `screen` is the
+     * current screen ('title' | 'play' | 'paused' | 'over'). Only the keys this
+     * call acts on are consumed: gameplay keys (Space to swing, Q to eat, 1/2/3
+     * to build) are left in `pressed` for read() to consume on the play step
+     * that follows, in the same frame. Clearing the whole set here used to eat
+     * every swing, meal and build before read() ever saw it.
+     */
+    takeActions(screen) {
       let actions = 0;
-      if (pressed.has('Enter') || pressed.has(' ') || mousePressed) actions |= ACTION_CONFIRM;
-      if (pressed.has('p') || pressed.has('Escape')) actions |= ACTION_PAUSE;
-      pressed.clear();
-      mousePressed = false;
+      const confirm = pressed.has('Enter') || pressed.has(' ') || mousePressed;
+      if (screen === 'title' || screen === 'over') {
+        if (confirm) actions |= ACTION_CONFIRM;
+        pressed.delete('Enter');
+        pressed.delete(' ');
+        mousePressed = false;
+      } else if (screen === 'play') {
+        if (pressed.has('p') || pressed.has('Escape')) actions |= ACTION_PAUSE;
+        pressed.delete('p');
+        pressed.delete('Escape');
+      } else {
+        if (pressed.has('p') || pressed.has('Escape')) actions |= ACTION_PAUSE;
+        if (confirm) actions |= ACTION_CONFIRM;
+        pressed.delete('p');
+        pressed.delete('Escape');
+        pressed.delete('Enter');
+        pressed.delete(' ');
+        mousePressed = false;
+      }
       return actions;
     },
     isMutedToggle() {

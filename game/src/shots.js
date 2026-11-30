@@ -13,7 +13,7 @@ const SCENES = {
   day: { limit: 55 },
   build: { limit: 400 },
   night: { limit: 152 },
-  dawn: { limit: 205 },
+  dawn: { limit: 190 },
 };
 
 function nearestOf(list, keep, x, y) {

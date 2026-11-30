@@ -88,7 +88,7 @@ function runGame() {
   }
 
   function handleActions() {
-    const actions = input.takeActions();
+    const actions = input.takeActions(screen);
     if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
     else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
       screen = SCREEN_PAUSED;

@@ -420,18 +420,40 @@ export function createRenderer(canvas) {
       ctx.ellipse(cx, cy, 220, 70, 0, 0, TAU);
       ctx.fill();
     }
-    if (!state.raining && state.rainStrength <= 0) return;
-    ctx.strokeStyle = `rgba(174, 194, 224, ${0.35 * Math.max(state.rainStrength, 0.4)})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (let i = 0; i < 110; i += 1) {
-      const speed = 620 + hash(i) * 260;
-      const x = (hash(i * 3 + 1) * (viewW + 200) + time * 40) % (viewW + 200) - 100;
-      const y = (hash(i * 5 + 2) * (viewH + 200) + time * speed) % (viewH + 200) - 100;
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - 4, y + 16);
+    if (!state.raining && state.rainStrength <= 0) {
+      // No rain: fall through to the dawn and dusk light below.
+    } else {
+      ctx.strokeStyle = `rgba(174, 194, 224, ${0.35 * Math.max(state.rainStrength, 0.4)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 110; i += 1) {
+        const speed = 620 + hash(i) * 260;
+        const x = (hash(i * 3 + 1) * (viewW + 200) + time * 40) % (viewW + 200) - 100;
+        const y = (hash(i * 5 + 2) * (viewH + 200) + time * speed) % (viewH + 200) - 100;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 4, y + 16);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
+    // Morning mist and golden first light, and the orange edge of dusk.
+    const f = dayFraction(state);
+    if (f < 0.16) {
+      const strength = 1 - f / 0.16;
+      ctx.fillStyle = `rgba(255, 190, 90, ${0.20 * strength})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.fillStyle = `rgba(240, 240, 220, ${0.18 * strength})`;
+      for (let i = 0; i < 4; i += 1) {
+        const mx = ((hash(i * 11 + 7) * WORLD.width + time * (10 + i * 3)) % (WORLD.width + 500)) - 250 - cam.x;
+        const my = hash(i * 17 + 2) * WORLD.height - cam.y;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 300, 60, 0, 0, TAU);
+        ctx.fill();
+      }
+    } else if (f > 0.55 && f < DAY.daylight) {
+      const strength = (f - 0.55) / (DAY.daylight - 0.55);
+      ctx.fillStyle = `rgba(255, 120, 40, ${0.08 * strength})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
   }
 
   function bar(x, y, w, h, frac, fill, label, text) {
